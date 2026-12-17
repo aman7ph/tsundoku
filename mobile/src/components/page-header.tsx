@@ -1,6 +1,6 @@
-import { Pressable, View, Text, StyleSheet } from "react-native";
-import { router } from "expo-router";
 import Feather from "@expo/vector-icons/Feather";
+import { router } from "expo-router";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@/theme/colors";
 import { fonts } from "@/theme/fonts";
@@ -13,12 +13,10 @@ export function PageHeader({ title, backLabel }: PageHeaderProps) {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Back to ${backLabel}`}
-        hitSlop={10}
         onPress={() => router.back()}
         style={styles.back}
       >
-        <Feather name="arrow-left" size={16} color={colors.coral} />
-        <Text style={[fonts.sans, styles.backLabel]}>{backLabel}</Text>
+        <Feather name="arrow-left" size={22} color={colors.foreground} />
       </Pressable>
       <Text numberOfLines={2} style={[fonts.sans, styles.title]}>
         {title}
@@ -26,14 +24,21 @@ export function PageHeader({ title, backLabel }: PageHeaderProps) {
     </View>
   );
 }
+
 const styles = StyleSheet.create({
-  header: { gap: 10 },
+  header: { flexDirection: "row", alignItems: "center", gap: 12 },
   back: {
-    flexDirection: "row",
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.soft,
     alignItems: "center",
-    gap: 6,
-    alignSelf: "flex-start",
+    justifyContent: "center",
   },
-  backLabel: { fontSize: 14, color: colors.coral },
-  title: { fontSize: 28, letterSpacing: -0.5, color: colors.foreground },
+  title: {
+    flex: 1,
+    fontSize: 28,
+    letterSpacing: -0.5,
+    color: colors.foreground,
+  },
 });

@@ -17,6 +17,13 @@ use crate::{
     },
 };
 
+use std::time::Duration;
+
+use crate::utils::metadata::{self, LinkMetadata};
+
+const LOOKUP_WAIT: Duration = Duration::from_secs(4);
+
+
 #[derive(Deserialize, IntoParams)]
 #[into_params(parameter_in = Query)]
 pub struct ListResourcesParams {
@@ -76,6 +83,7 @@ pub async fn list_resources(
         (status = 404, description = "Category not found", body = ErrorBody)
     )
 )]
+
 pub async fn create_resource(
     State(state): State<AppState>,
     CurrentUser(user_id): CurrentUser,
@@ -90,9 +98,35 @@ pub async fn create_resource(
         shareable: input.shareable,
     };
 
-    let resource = Resource::create(&state.db, user_id, category_id, &input)
-        .await?
-        .ok_or(AppError::NotFound)?;
+    // Start looking the page up right away, and give it a few seconds
+    let mut lookup = tokio::spawn(metadata::fetch(state.http.clone(), input.url.clone()));
+    let mut found = LinkMetadata::default();
+    let mut pending = false;
+
+    match tokio::time::timeout(LOOKUP_WAIT, &mut lookup).await {
+        Ok(Ok(metadata)) => found = metadata,
+        Ok(Err(_)) => {} // the lookup task failed: save without a preview
+        Err(_) => pending = true, // too slow: save now, finish in the background
+    }
+
+    let Some(resource) = Resource::create(&state.db, user_id, category_id, &input, &found).await?
+    else {
+        lookup.abort();
+        return Err(AppError::NotFound);
+    };
+
+    if pending {
+        let db = state.db.clone();
+        let id = resource.id;
+
+        tokio::spawn(async move {
+            if let Ok(metadata) = lookup.await {
+                if let Err(err) = Resource::fill_metadata(&db, id, &metadata).await {
+                    eprintln!("could not save the link preview: {err}");
+                }
+            }
+        });
+    }
 
     Ok((StatusCode::CREATED, Json(resource)))
 }

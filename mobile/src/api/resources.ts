@@ -8,6 +8,8 @@ export type Resource = {
   description: string | null;
   visited: boolean;
   shareable: boolean;
+  image_url: string | null;
+  icon_url: string | null;
   created_at: string;
   updated_at: string;
 };
