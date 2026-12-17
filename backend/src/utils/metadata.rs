@@ -111,16 +111,20 @@ fn parse(html: &str, base: &Url) -> LinkMetadata {
 
     let title = meta_content(
         &document,
-        &[r#"meta[property="og:title"]"#, r#"meta[name="twitter:title"]"#],
+        &[
+            r#"meta[property="og:title"]"#,
+            r#"meta[name="twitter:title"]"#,
+        ],
     )
-    .or_else(|| {
-        first_element(&document, "title").map(|element| element.text().collect::<String>())
-    })
+    .or_else(|| first_element(&document, "title").map(|element| element.text().collect::<String>()))
     .and_then(|text| tidy(&text, MAX_TITLE_CHARS));
 
     let image_url = meta_content(
         &document,
-        &[r#"meta[property="og:image"]"#, r#"meta[name="twitter:image"]"#],
+        &[
+            r#"meta[property="og:image"]"#,
+            r#"meta[name="twitter:image"]"#,
+        ],
     )
     .and_then(|href| resolve(base, &href));
 
@@ -170,7 +174,9 @@ fn find_icon(document: &Html, base: &Url) -> Option<String> {
             };
 
             let is_svg = href.to_ascii_lowercase().contains(".svg")
-                || element.attr("type").is_some_and(|kind| kind.contains("svg"));
+                || element
+                    .attr("type")
+                    .is_some_and(|kind| kind.contains("svg"));
             if is_svg {
                 continue;
             }
@@ -202,11 +208,13 @@ fn is_public_ip(ip: IpAddr) -> bool {
         IpAddr::V4(v4) => is_public_ipv4(v4),
         IpAddr::V6(v6) => match v6.to_ipv4_mapped() {
             Some(v4) => is_public_ipv4(v4),
-            None => !(v6.is_unspecified()
-                || v6.is_loopback()
-                || v6.is_multicast()
-                || v6.is_unique_local()
-                || v6.is_unicast_link_local()),
+            None => {
+                !(v6.is_unspecified()
+                    || v6.is_loopback()
+                    || v6.is_multicast()
+                    || v6.is_unique_local()
+                    || v6.is_unicast_link_local())
+            }
         },
     }
 }
