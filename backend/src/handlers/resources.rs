@@ -23,7 +23,6 @@ use crate::utils::metadata::{self, LinkMetadata};
 
 const LOOKUP_WAIT: Duration = Duration::from_secs(4);
 
-
 #[derive(Deserialize, IntoParams)]
 #[into_params(parameter_in = Query)]
 pub struct ListResourcesParams {
@@ -99,13 +98,16 @@ pub async fn create_resource(
     };
 
     // Start looking the page up right away, and give it a few seconds
-    let mut lookup = tokio::spawn(metadata::fetch(state.http.clone(), input.url.clone()));
+    let mut lookup = tokio::spawn(metadata::fetch(
+        state.link_client.clone(),
+        input.url.clone(),
+    ));
     let mut found = LinkMetadata::default();
     let mut pending = false;
 
     match tokio::time::timeout(LOOKUP_WAIT, &mut lookup).await {
         Ok(Ok(metadata)) => found = metadata,
-        Ok(Err(_)) => {} // the lookup task failed: save without a preview
+        Ok(Err(_)) => {}          // the lookup task failed: save without a preview
         Err(_) => pending = true, // too slow: save now, finish in the background
     }
 
@@ -120,10 +122,10 @@ pub async fn create_resource(
         let id = resource.id;
 
         tokio::spawn(async move {
-            if let Ok(metadata) = lookup.await {
-                if let Err(err) = Resource::fill_metadata(&db, id, &metadata).await {
-                    eprintln!("could not save the link preview: {err}");
-                }
+            if let Ok(metadata) = lookup.await
+                && let Err(err) = Resource::fill_metadata(&db, id, &metadata).await
+            {
+                eprintln!("could not save the link preview: {err}");
             }
         });
     }

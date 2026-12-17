@@ -10,6 +10,8 @@ pub struct AppState {
     pub auth: Arc<AuthSettings>,
     /// Shared HTTP client, used to fetch Google's public signing keys
     pub http: reqwest::Client,
+    /// Separate client with SSRF protections for fetching link previews
+    pub link_client: reqwest::Client,
 }
 
 impl AppState {
@@ -18,11 +20,13 @@ impl AppState {
             .timeout(Duration::from_secs(10))
             .build()
             .expect("failed to build the HTTP client");
+        let link_client = crate::utils::metadata::build_client();
 
         Self {
             db,
             auth: Arc::new(auth),
             http,
+            link_client,
         }
     }
 }
