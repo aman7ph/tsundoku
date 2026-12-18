@@ -1,4 +1,4 @@
-import { Redirect, Slot } from "expo-router";
+import { Redirect, Slot, useSegments } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -14,6 +14,14 @@ export default function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [adding, setAdding] = useState(false);
 
+  const segments = useSegments().join("/");
+
+  const isSocialPage = segments.includes("/social");
+  const isResourcePage = segments.includes("/resources");
+  const isCategoryPage = segments.includes("[categoryId]");
+
+  const hideAddBar = isSocialPage || (isResourcePage && !isCategoryPage);
+
   if (status === "signedOut") {
     return <Redirect href="/" />;
   }
@@ -24,7 +32,7 @@ export default function AppLayout() {
       <View style={styles.content}>
         <Slot />
       </View>
-      <AddBar onPress={() => setAdding(true)} />
+      {!hideAddBar && <AddBar onPress={() => setAdding(true)} />}
       <Sidebar visible={menuOpen} onClose={() => setMenuOpen(false)} />
       <AddLinkSheet visible={adding} onClose={() => setAdding(false)} />
     </SafeAreaView>
