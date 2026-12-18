@@ -26,7 +26,11 @@ export function PageHeader({ title, backLabel }: PageHeaderProps) {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", gap: 12 },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
   back: {
     width: 40,
     height: 40,
@@ -36,9 +40,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   title: {
-    flex: 1,
     fontSize: 28,
     letterSpacing: -0.5,
     color: colors.foreground,
+    textAlign: "right",
+    flexShrink: 1,
   },
 });
