@@ -17,9 +17,25 @@ import type { Resource, ResourceChanges } from "@/api/resources";
 import { colors } from "@/theme/colors";
 import { fonts } from "@/theme/fonts";
 
+export type LinkItem = {
+  id: string;
+  url: string;
+  title: string | null;
+  description: string | null;
+  shareable: boolean;
+  visited?: boolean;
+  image_url?: string | null;
+  icon_url?: string | null;
+};
+
+export type LinkToggleChanges = {
+  visited?: boolean;
+  shareable?: boolean;
+};
+
 type LinkCardProps = {
-  resource: Resource;
-  onToggle: (changes: ResourceChanges) => void;
+  resource: LinkItem;
+  onToggle: (changes: LinkToggleChanges) => void;
   onMenuPress: () => void;
 };
 
@@ -52,16 +68,16 @@ function RemoteImage({ uri, style, resizeMode, fallback }: RemoteImageProps) {
   );
 }
 
-function Thumb({ resource }: { resource: Resource }) {
+function Thumb({ resource }: { resource: LinkItem }) {
   return (
     <View style={styles.thumb}>
       <RemoteImage
-        uri={resource.image_url}
+        uri={resource.image_url ?? null}
         style={styles.thumbImage}
         resizeMode="cover"
         fallback={
           <RemoteImage
-            uri={resource.icon_url}
+            uri={resource.icon_url ?? null}
             style={styles.thumbIcon}
             resizeMode="contain"
             fallback={
@@ -74,11 +90,11 @@ function Thumb({ resource }: { resource: Resource }) {
   );
 }
 
-function SiteLine({ resource }: { resource: Resource }) {
+function SiteLine({ resource }: { resource: LinkItem }) {
   return (
     <View style={styles.siteLine}>
       <RemoteImage
-        uri={resource.icon_url}
+        uri={resource.icon_url ?? null}
         style={styles.favicon}
         resizeMode="contain"
         fallback={<Feather name="globe" size={14} color={colors.mutedStrong} />}
@@ -131,19 +147,23 @@ export function LinkCard({ resource, onToggle, onMenuPress }: LinkCardProps) {
       ) : null}
 
       <View style={styles.footer}>
-        <Pressable
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: resource.visited }}
-          onPress={() => onToggle({ visited: !resource.visited })}
-          style={styles.visited}
-        >
-          <View style={[styles.check, resource.visited && styles.checkOn]}>
-            {resource.visited ? (
-              <Feather name="check" size={14} color={colors.paper} />
-            ) : null}
-          </View>
-          <Text style={[fonts.sans, styles.visitedLabel]}>Visited</Text>
-        </Pressable>
+        {resource.visited !== undefined ? (
+          <Pressable
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: resource.visited }}
+            onPress={() => onToggle({ visited: !resource.visited })}
+            style={styles.visited}
+          >
+            <View style={[styles.check, resource.visited && styles.checkOn]}>
+              {resource.visited ? (
+                <Feather name="check" size={14} color={colors.paper} />
+              ) : null}
+            </View>
+            <Text style={[fonts.sans, styles.visitedLabel]}>Visited</Text>
+          </Pressable>
+        ) : (
+          <View />
+        )}
 
         <Pressable
           accessibilityRole="checkbox"

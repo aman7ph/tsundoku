@@ -7,11 +7,12 @@ import { NameForm } from "@/components/name-sheet";
 import { SheetHeader } from "@/components/sheet-header";
 
 export type FolderRef = { id: string; name: string };
+type FolderKind = "collection" | "category" | "platform" | "account";
 
 type FolderActionsProps = {
   visible: boolean;
   folder: FolderRef | null;
-  kind: "collection" | "category";
+  kind: FolderKind;
   onRename: (id: string, name: string) => Promise<unknown>;
   onDelete: (id: string) => Promise<unknown>;
   onClose: () => void;
@@ -44,7 +45,16 @@ function Actions({
   onChanged,
 }: ActionsProps) {
   const [view, setView] = useState<"menu" | "rename" | "delete">("menu");
-
+  const deleteMessages: Record<FolderKind, string> = {
+    collection:
+      "This also deletes everything inside it: its categories and all their links. This can't be undone.",
+    category:
+      "This also deletes all the links inside it. This can't be undone.",
+    platform:
+      "This also deletes everything inside it: its accounts, categories, and all their links. This can't be undone.",
+    account:
+      "This also deletes everything inside it: its categories and all their links. This can't be undone.",
+  };
   if (view === "rename") {
     return (
       <NameForm
@@ -63,11 +73,7 @@ function Actions({
     return (
       <DeleteConfirm
         title={`Delete “${folder.name}”?`}
-        message={
-          kind === "collection"
-            ? "This also deletes everything inside it: its categories and all their links. This can't be undone."
-            : "This also deletes all the links inside it. This can't be undone."
-        }
+        message={deleteMessages[kind]}
         onDelete={() => onDelete(folder.id)}
         onBack={() => setView("menu")}
         onDone={onChanged}

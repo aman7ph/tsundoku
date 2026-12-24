@@ -6,13 +6,13 @@ import { fonts } from "@/theme/fonts";
 
 type FolderCardProps = {
   name: string;
-  icon: string | null;
+  icon?: string | null;
   width: number;
   onPress: () => void;
   onMenuPress: () => void;
 };
 
-function emojiOf(icon: string | null): string | null {
+function emojiOf(icon?: string | null): string | null {
   return icon?.startsWith("emoji:") ? icon.slice("emoji:".length) : null;
 }
 

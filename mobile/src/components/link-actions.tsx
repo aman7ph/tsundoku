@@ -17,9 +17,23 @@ import { SheetHeader } from "@/components/sheet-header";
 import { colors } from "@/theme/colors";
 import { fonts } from "@/theme/fonts";
 
+export type EditableLink = {
+  id: string;
+  url: string;
+  title: string | null;
+  description: string | null;
+};
+
+type LinkChanges = {
+  title?: string;
+  description?: string;
+};
+
 type LinkActionsProps = {
   visible: boolean;
-  link: Resource | null;
+  link: EditableLink | null;
+  onUpdate?: (id: string, changes: LinkChanges) => Promise<unknown>;
+  onDelete?: (id: string) => Promise<unknown>;
   onClose: () => void;
   onChanged: () => void;
 };
@@ -27,29 +41,44 @@ type LinkActionsProps = {
 export function LinkActions({
   visible,
   link,
+  onUpdate,
+  onDelete,
   onClose,
   onChanged,
 }: LinkActionsProps) {
   return (
     <BottomSheet visible={visible} onClose={onClose}>
       {link ? (
-        <Actions link={link} onClose={onClose} onChanged={onChanged} />
+        <Actions
+          link={link}
+          onUpdate={onUpdate}
+          onDelete={onDelete}
+          onClose={onClose}
+          onChanged={onChanged}
+        />
       ) : null}
     </BottomSheet>
   );
 }
 
 type ActionsProps = Omit<LinkActionsProps, "visible" | "link"> & {
-  link: Resource;
+  link: EditableLink;
 };
 
-function Actions({ link, onClose, onChanged }: ActionsProps) {
+function Actions({
+  link,
+  onUpdate = updateResource,
+  onDelete = deleteResource,
+  onClose,
+  onChanged,
+}: ActionsProps) {
   const [view, setView] = useState<"menu" | "edit" | "delete">("menu");
 
   if (view === "edit") {
     return (
       <EditForm
         link={link}
+        onUpdate={onUpdate}
         onBack={() => setView("menu")}
         onClose={onClose}
         onDone={onChanged}
@@ -62,7 +91,7 @@ function Actions({ link, onClose, onChanged }: ActionsProps) {
       <DeleteConfirm
         title="Delete this link?"
         message={`${link.title ?? link.url}\n\nThis can't be undone.`}
-        onDelete={() => deleteResource(link.id)}
+        onDelete={() => onDelete(link.id)}
         onBack={() => setView("menu")}
         onDone={onChanged}
       />
@@ -87,13 +116,14 @@ function Actions({ link, onClose, onChanged }: ActionsProps) {
 }
 
 type EditFormProps = {
-  link: Resource;
+  link: EditableLink;
+  onUpdate: (id: string, changes: LinkChanges) => Promise<unknown>;
   onBack: () => void;
   onClose: () => void;
   onDone: () => void;
 };
 
-function EditForm({ link, onBack, onClose, onDone }: EditFormProps) {
+function EditForm({ link, onUpdate, onBack, onClose, onDone }: EditFormProps) {
   const [title, setTitle] = useState(link.title ?? "");
   const [description, setDescription] = useState(link.description ?? "");
   const [busy, setBusy] = useState(false);
@@ -114,7 +144,7 @@ function EditForm({ link, onBack, onClose, onDone }: EditFormProps) {
 
     try {
       // Empty text clears the field on the server
-      await updateResource(link.id, {
+      await onUpdate(link.id, {
         title: title.trim(),
         description: description.trim(),
       });

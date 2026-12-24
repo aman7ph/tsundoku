@@ -14,7 +14,7 @@ import { fonts } from "@/theme/fonts";
 export const PAGE_PADDING = 24;
 const GAP = 12;
 
-type FolderItem = { id: string; name: string; icon: string | null };
+type FolderItem = { id: string; name: string; icon?: string | null };
 
 type FolderGridProps = {
   items: FolderItem[];
